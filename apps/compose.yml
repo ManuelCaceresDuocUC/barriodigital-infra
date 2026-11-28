@@ -18,6 +18,16 @@ x-entorno-kafka: &entorno-kafka
   # ec2-kafka: los tres brokers escuchan en la misma IP privada, uno por puerto (9092, 9093, 9094)
   KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_HOST:?Falta KAFKA_HOST en apps/.env}:9092,${KAFKA_HOST}:9093,${KAFKA_HOST}:9094
 
+x-entorno-jvm: &entorno-jvm
+  # ec2-apps (t3.medium: 4 GB) corre 8 JVM más Oracle. Sin tope, cada JVM deja crecer su heap hasta el 25 % de la
+  # RAM del host y la máquina termina usando swap, lo que vuelve lentas todas las respuestas.
+  #  - SerialGC: recolector sin hilos extra; suficiente para servicios de poco tráfico.
+  #  - Xms/Xmx: heap acotado; Min/MaxHeapFreeRatio lo encogen tras cada GC y devuelven memoria al sistema.
+  #  - MaxMetaspaceSize y ReservedCodeCacheSize: acotan la memoria fuera del heap.
+  #  - TieredStopAtLevel=1: solo el compilador rápido (C1), que usa menos CPU y memoria y arranca antes.
+  # Para ajustarlo sin tocar el compose, define JAVA_TOOL_OPTIONS_APPS en apps/.env.
+  JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS_APPS:--XX:+UseSerialGC -Xms64m -Xmx256m -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=30 -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=64m -XX:TieredStopAtLevel=1}
+
 x-servicio-java: &servicio-java
   restart: unless-stopped
   networks:
@@ -61,7 +71,7 @@ services:
     ports:
       - "8080:8080"
     environment:
-      <<: *entorno-jwt
+      <<: [*entorno-jwt, *entorno-jvm]
       SERVER_PORT: "8080"
       REQUESTS_SERVICE_URL: http://ms-barriodigital-requests:8081
       CATALOG_SERVICE_URL: http://ms-barriodigital-catalog:8082
@@ -75,7 +85,7 @@ services:
     build: ../../ms-barriodigital-requests
     container_name: ms-barriodigital-requests
     environment:
-      <<: [*entorno-jwt, *entorno-db, *entorno-kafka]
+      <<: [*entorno-jwt, *entorno-db, *entorno-kafka, *entorno-jvm]
       SERVER_PORT: "8081"
       CATALOG_SERVICE_URL: http://ms-barriodigital-catalog:8082
       # requests no se conecta a RabbitMQ: pide la publicación a rabbitadmin.
@@ -92,7 +102,7 @@ services:
     build: ../../ms-barriodigital-catalog
     container_name: ms-barriodigital-catalog
     environment:
-      <<: [*entorno-jwt, *entorno-db]
+      <<: [*entorno-jwt, *entorno-db, *entorno-jvm]
       SERVER_PORT: "8082"
     depends_on:
       oracle-db:
@@ -103,7 +113,7 @@ services:
     build: ../../ms-barriodigital-notify
     container_name: ms-barriodigital-notify
     environment:
-      <<: *entorno-rabbit
+      <<: [*entorno-rabbit, *entorno-jvm]
       SERVER_PORT: "8083"
       MAIL_ENABLED: ${MAIL_ENABLED:-false}
       MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
@@ -125,7 +135,7 @@ services:
     ports:
       - "127.0.0.1:8086:8086"   # solo desde este host, para probar con curl; el acceso real será por el BFF
     environment:
-      <<: [*entorno-jwt, *entorno-rabbit]
+      <<: [*entorno-jwt, *entorno-rabbit, *entorno-jvm]
       SERVER_PORT: "8086"
       RABBITMQ_MGMT_URL: http://${RABBITMQ_HOST:?Falta RABBITMQ_HOST en apps/.env}:15672
     healthcheck:
@@ -142,7 +152,7 @@ services:
     ports:
       - "127.0.0.1:8087:8087"   # solo desde este host, para probar con curl; el acceso real es por el BFF
     environment:
-      <<: [*entorno-jwt, *entorno-kafka]
+      <<: [*entorno-jwt, *entorno-kafka, *entorno-jvm]
       SERVER_PORT: "8087"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8087/actuator/health/liveness"]
@@ -175,7 +185,7 @@ services:
     build: ../../ms-barriodigital-report
     container_name: ms-barriodigital-report
     environment:
-      <<: [*entorno-jwt, *entorno-db, *entorno-kafka]
+      <<: [*entorno-jwt, *entorno-db, *entorno-kafka, *entorno-jvm]
       SERVER_PORT: "8084"
     depends_on:
       oracle-db:
@@ -186,7 +196,7 @@ services:
     build: ../../ms-barriodigital-audit
     container_name: ms-barriodigital-audit
     environment:
-      <<: [*entorno-jwt, *entorno-db, *entorno-kafka]
+      <<: [*entorno-jwt, *entorno-db, *entorno-kafka, *entorno-jvm]
       SERVER_PORT: "8085"
     depends_on:
       oracle-db:
