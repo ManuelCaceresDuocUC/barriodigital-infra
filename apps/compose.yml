@@ -80,6 +80,9 @@ services:
       CATALOG_SERVICE_URL: http://ms-barriodigital-catalog:8082
       # requests no se conecta a RabbitMQ: pide la publicación a rabbitadmin.
       RABBITADMIN_SERVICE_URL: http://ms-barriodigital-rabbitadmin:8086
+      # Clave que firma el código del QR de los PDF (comprobante y certificado). Obligatoria: sin ella requests
+      # no arranca. Se define en apps/.env; genérala con `openssl rand -hex 32`.
+      DOCUMENT_SIGNING_SECRET: ${DOCUMENT_SIGNING_SECRET:-}
     depends_on:
       oracle-db:
         condition: service_healthy
