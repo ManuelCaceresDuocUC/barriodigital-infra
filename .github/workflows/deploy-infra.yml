@@ -31,6 +31,7 @@ jobs:
           RABBITMQ_USER: ci
           RABBITMQ_PASSWORD: ci
           FRONTEND_DOMAIN: ci.example.com
+          KAFKA_HOST: ci
         run: docker compose -f apps/compose.yml --profile kafka config --quiet
 
   desplegar:
