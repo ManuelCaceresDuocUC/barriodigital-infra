@@ -24,7 +24,7 @@ La pauta de EP4 calcula el logro de la matriz sobre lo que se **demuestra en fun
 | 10 | 9:10–10:10 | **Kafka UI** (`http://<IP-PÚBLICA-EC2-KAFKA>:8088`): 3 brokers en línea; tópicos `requests.events` y `audit.timeline` con 3 particiones y 3 réplicas; abrir *Messages* y ver el evento del paso 4 (clave = `requestId`). | M17 | Clúster Kafka y tópicos |
 | 11 | 10:10–10:50 | PowerShell con token de Admin: `GET /api/kafka/topics` y `/api/kafka/cluster` a través del BFF. Terminal: logs de `requests` («Evento en Kafka»). | M18, M19 | Administrador de Kafka y productor |
 | 12 | 10:50–11:40 | Como `admin.test`: pantalla **Reportería**; cambiar el estado de una solicitud y ver subir los KPIs. Como Auditor: pantalla **Auditoría** con el evento (resumen legible y JSON). En Kafka UI → Consumers: grupos `ms-report-consumer-group-v2` y de audit con lag 0. | M20, M21, M22 | Consumidores y pantallas |
-| 13 | 11:40–12:00 | Cierre: matriz de funcionalidades (22 funcionalidades, 21 demostradas; el PDF del certificado está declarado como parcial). | — | Sistematización |
+| 13 | 11:40–12:00 | Cierre: matriz de funcionalidades (22 funcionalidades implementadas y operativas). | — | Sistematización |
 
 Total estimado: unos 12 minutos si se muestra todo. EP4 (RabbitMQ, pasos 0 a 9, cierre en 9:50) cabe en 10 minutos; para EP5/EP6 con Kafka, **acorta los pasos 0, 1, 5 y 6** (se pueden resumir en una frase) o muestra solo los pasos 4, 7, 10, 11 y 12 como hilo del recorrido de una solicitud.
 
